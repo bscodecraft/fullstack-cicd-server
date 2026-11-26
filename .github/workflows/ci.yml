@@ -1,0 +1,46 @@
+# GitHub Actions CI pipeline for Session 7, Exercise 3.
+# Runs on every push / pull request to main:
+#   1. creates a Node.js runner (a container from the official node image)
+#   2. clones the code into the container
+#   3. builds it (installs dependencies + static analysis)
+#   4. runs the tests
+name: Node.js CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch: # allows running it manually from the Actions tab
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    # Test against more than one Node.js version.
+    strategy:
+      matrix:
+        node: [22, 24]
+
+    # 1. Node.js runner: every step below runs inside this container.
+    container:
+      image: node:${{ matrix.node }}
+
+    steps:
+      # 2. Clone the repository into the container.
+      - name: Check out code
+        uses: actions/checkout@v5
+
+      - name: Show versions
+        run: node --version && npm --version
+
+      # 3. Build: clean install of the exact dependency versions in package-lock.json.
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Static code analysis (ESLint)
+        run: npm run lint
+
+      # 4. Run the Jest test suite (unit + integration tests).
+      - name: Run tests
+        run: npm test
